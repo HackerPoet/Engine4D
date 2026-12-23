@@ -1,0 +1,575 @@
+\documentclass[12pt, titlepage]{article}
+
+\usepackage[english]{babel}
+
+% amsmath
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{amssymb}
+
+% encoding
+\usepackage[utf8]{inputenc}
+
+%diagrams
+\usepackage{tikz}
+\usetikzlibrary{graphs}
+\usetikzlibrary {graphs.standard}
+
+%% LAYOUT %%
+
+% page size
+\usepackage{geometry}
+\geometry{a4paper}
+
+\setlength\parindent{0pt}	%Kein Einrücken bei Absätzen
+\setlength{\parskip}{4pt}	%Abstand bei Absätzen
+
+% hyperlinks; MUST be the last package loaded, up to cleveref
+\usepackage{hyperref}
+
+% references (must be loaded after hyperref)
+\usepackage[capitalize]{cleveref}
+
+%-----------------THEOREMS-----------------------
+\newtheorem{theorem}{Theorem}[section]
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{problem}[theorem]{Problem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{\textsc{Remark}}
+
+
+%-----------------MISC-----------------------
+
+\newcommand{\matr}[1]{\mathbf{#1}}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\cross}{cross}
+\DeclareMathOperator{\crossSign}{crossSign}
+\newcommand{\ga}{\alpha}
+\newcommand{\gt}{\theta}
+
+\begin{document}
+
+\tableofcontents
+
+\section{Basics}
+
+\subsection{Simplices}
+
+Based on \href{https://en.wikipedia.org/wiki/Simplex}{Wikipedia}
+
+In geometry, a simplex (plural: simplexes or simplices) is a generalization of the notion of a triangle or tetrahedron to arbitrary dimensions. The simplex is so-named because it represents the simplest possible polytope in any given dimension. For example,
+
+\begin{itemize}
+  \item a 0-dimensional simplex is a point,
+  \item a 1-dimensional simplex is a line segment,
+  \item a 2-dimensional simplex is a triangle,
+  \item a 3-dimensional simplex is a tetrahedron, and
+  \item a 4-dimensional simplex is a 5-cell (pentachoron).
+\end{itemize}
+
+Specifically, a \emph{$(k+1)$-cell} or a \emph{$k$-simplex} is a $k$-dimensional polytope that is the convex hull of its $k + 1$ vertices. More formally, suppose the $k + 1$ points $u^{(0)},\dots ,u^{(k)}$ are affinely independent, which means that the $k$ vectors $u^{(1)}-u^{(0)},\dots ,u^{(k)}-u^{(0)}$ are linearly independent. Then, the simplex determined by them is the set of points
+\begin{equation}
+  \label{eq:defSimplex}
+  C=\left\{\gt_0 u^{(0)}+\dots +\gt_k u^{(k)}~{\Bigg |}~\sum _{i=0}^{k}\gt_i =1{\mbox{ and }}\gt ^{(i)}\geq 0{\mbox{ for }}i=0,\dots ,k\right\}.
+\end{equation}
+
+In other words, a simplex is given by the \emph{convex hull} of the points that span it.
+
+
+\subsection{Meshes}
+
+\begin{definition}
+  A \textit{Mesh} in $n$ dimensions is a collection of $(n-1)$-dimensional simplices (i.e.\ $n$-cells) embedded in $n$-dimensional space.
+\end{definition}
+This is a reasonable definition because surfaces of $n$-dimensional objects are $(n-1)$-dimensional. So, in a sense, a mesh approximates the surface of an $n$-dimensional volume. The familiar examples also show this pattern:
+\begin{itemize}
+  \item A mesh in 2D is a collection of line segments in 2D space (enclosing some 2D surface),
+  \item a mesh in 3D is a collection of triangles in 3D space (enclosing some 3D volume),
+  \item a mesh in 4D is a collection of tetrahedra in 4D space (enclosing some 4D volume),
+  \item a mesh in 5D is a collection of pentachora in 5D space (enclosing some 5D volume).
+\end{itemize}
+
+Note that each component of a mesh is ``flat'' in the following sense: Triangles in 2D have a 2D surface area but no 3D volume, tetrahedra in 4D have 3D volume but no 4D volume, and pentachora in 5D have 4D volume but no 5D volume.
+
+Further note that the boundary of an $n$-simplex consists of $(n-1)$-simplices, their boundaries consist of $(n-2)$-simplices, and so forth:
+\begin{itemize}
+  \item The boundary of a triangle is given by three line segments (spanned by $\{u^{(0)}, u^{(1)}\}$, $\{u^{(0)}, u^{(2)}\}$, and $\{u^{(1)}, u^{(2)}\}$). The boundaries of these line segments consist of three distinct points.
+  \item The boundary of a tetrahedron is given by four triangles (spanned by $\{u^{(0)}, u^{(1)}, u^{(2)}\}$, $\{u^{(0)}, u^{(1)}, u^{(3)}\}$ etc.). The boundaries of the triangles consist of six distinct line segments (spanned by $\{u^{(0)}, u^{(1)}\}$, $\{u^{(0)}, u^{(2)}\}$, $\{u^{(0)}, u^{(3)}\}$, etc.). The boundaries of the line segments consist of six distinct points.
+  \item Likewise, the boundary of a pentachoron consists of five tetrahedra, whose boundaries consist of ten triangles, whose boundaries consist of ten line segments, whose boundaries consist of five distinct points.
+\end{itemize}
+
+\section{Intersecting simplices with subspaces}
+
+The approach to rendering 4D and 5D spaces discussed here is to render a \emph{slice} of the higher-dimensional space: First, we intersect the $n$-dimensional space with a three-dimensional sub-space, and then render the projection to the three-dimensional sub-space the same way that ordinary 3D geometry is rendered. The problem to be solved can now be stated as follows:
+\begin{problem}
+  What are the triangles of an intersection between a tetrahedron in 4D with a 3D subspace?
+\end{problem}
+\begin{problem}
+  What are the triangles of an intersection between a pentachoron in 5D with a 3D subspace?
+\end{problem}
+
+The first step to simplify the problem is to rotate and translate both the sub-space and the mesh such that the sub-space is given by $(x, y, z, 0)$ or $(x, y, z, 0, 0)$, respectively.
+
+There are a number of edge cases to these problems; most of them being cases where part of the mesh precisely aligns with the sub-space we intersect with. For example, let us consider the case of an infinite line in 3D and its intersection with a 2D sub-space. In almost all cases, they intersect in a single point. However, there are also the cases where the line is parallel to the plane, in which case they either do not intersect at all, or the entire line can be contained in the sub-space. Hence, the case of the line being parallel to the plane is an unlikely edge case.
+
+The edge cases may be revisited at the end. For now, we disregard them and only consider the regular cases.
+
+\subsection{Building intuition from the 4D case}
+
+Let us look at the different components of a 4D tetrahedron and what happens when intersecting them with a 3D sub-space in a regular case:
+\begin{itemize}
+  \item A point only intersects the 3D sub-space in an edge case (since its $w$-coordinate would have to be exactly $0$).
+  \item An infinite line will intersect the 3D sub-space in a single point (in the regular case). If a line \emph{segment} intersects the sub-space, the intersection will have the shape of a single point as well.
+  \item An infinite plane will intersect the 3D sub-space in an infinite line (in the regular case). If a triangle intersects the 3D sub-space, the intersection will have the shape of a line segment.
+  \item An infinite 3D volume will intersect the 3D sub-space in a 2D infinite plane. Hence, the intersection of a tetrahedron with the 3D sub-space, if there is an intersection, will be some finite, convex two-dimensional shape.
+\end{itemize}
+In order to understand the shape of the intersection, we should look at how many intersection points can be generated from the six segments of the tetrahedron. Naively, one might assume that there are up to six intersections since there are six lines. However, they are not independent, and it turns out that they cannot all intersect the sub-space at the same time.
+
+The following theorem is the key to solving this case:
+\begin{theorem}
+  A 4D line segment spanned by $(u^{(0)}, u^{(1)})$ intersects the 3D sub-space $\{(x,y,z,0)\}$ if and only if $u^{(0)}_w$ and $u^{(1)}_w$ have different signs, i.e. $u^{(0)}_w u^{(1)}_w < 0$.
+\end{theorem}
+Hence, there are 16 cases for a 4D tetrahedron, depending on the sign of each $u^{(i)}_w$. It is sufficient to ignore permutations for now and just look at the number of negative and positive coordinates:
+\begin{itemize}
+  \item All $u^{(i)}_w > 0$: No intersections
+  \item $u^{(0)}_w < 0$, the rest $> 0$: Three intersections ($(u^{(0)}, u^{(1)})$, $(u^{(0)}, u^{(2)})$, $(u^{(0)}, u^{(3)})$)
+  \item $u^{(0)}_w < 0$, $u^{(1)}_w < 0$, the rest $> 0$: Four intersections ($(u^{(0)}, u^{(2)})$, $(u^{(0)}, u^{(3)})$, $(u^{(1)}, u^{(2)})$, $(u^{(1)}, u^{(3)})$)
+\end{itemize}
+The remaining cases are analogous by symmetry.
+
+Since we are dealing with simplices, it is also easy to see that the intersection of the full tetrahedron with the sub-space is given by the convex hull of the intersection points. Depending on the case, we either get a triangle or a convex quadrilateral (i.e.\ a quadrilateral without a reflex angle). Note that all intersection points must lie in the same 2D plane as discussed above.
+
+\subsection{The 5D case}
+
+We will now look at the 5D case in detail since it can be generalised to the 4D case quite easily. Similar to the 4D case, we look at the different components of the 5D pentachoron:
+\begin{itemize}
+  \item A point only intersects the 3D sub-space in an edge case (since its $w$-coordinate and $v$-coordinate would have to be exactly $0$).
+  \item An infinite line also only intersects the 3D sub-space in an edge case. This is more difficult to imagine, so let us look at 3D first: In 3 dimensions, a pair of infinite lines can be \emph{skew}, i.e. neither parallel nor intersecting. Likewise, in 5D, an infinite 3D sub-space and an infinite line can be skew. Formally, an infinite line spanned by two points is given by all points $P(t) = t u^{(0)} + (1-t) u^{(1)}$. Now we need both $P(t)_w = 0$ and $P(t)_v = 0$ for some $t$. This is an overdetermined system (2 equations, 1 variable), which has no solutions in general (the cases where a solution does exist are edge cases).
+  \item An infinite 2D plane will intersect the 3D sub-space in a single point (in the regular case). Hence, a triangle will intersect the 3D sub-space in a single point or not at all.
+  \item An infinite 3D volume will intersect the 3D sub-space in an infinite line. A tetrahedron will therefore intersect the 3D sub-space in a line segment or not at all. There can be at most one line segment because a tetrahedron is convex, hence the slice must be convex as well.
+  \item An infinite 4D volume will intersect the 3D sub-space in an infinite 2D plane. Hence, the intersection of a pentachoron with the 3D sub-space, if there is an intersection, will be some finite, convex two-dimensional shape.
+\end{itemize}
+
+\subsubsection{The general shape}
+\label{subsec:5dshape}
+
+In order to gain some insight before starting the actual computations, it is helpful to look at the general shape of the intersection.
+\begin{theorem}
+  The intersection of a pentachoron with a 3D sub-space lies on a 2D plane inside the that sub-space. The shape is given by the intersection of five half-planes within the 2D plane.
+\end{theorem}
+Let us first set up some notation. The general pentachoron equation (\cref{eq:defSimplex}) will be rewritten as
+\begin{gather*}
+  \vec{x} (\vec{\gt}) = \gt_0 u^{(0)}+\dots +\gt_4 u^{(4)} =: \matr{U} \cdot \vec{\gt}, \quad \vec{\gt} = \left( \begin{matrix}
+    \gt_0  \\ \gt_1  \\ \gt_2  \\ \gt_3  \\ \gt_4 
+  \end{matrix} \right), \\ \matr{U} = \left( \begin{matrix} 
+    u^{(0)}_x & u^{(1)}_x & u^{(2)}_x & u^{(3)}_x & u^{(4)}_x \\
+    u^{(0)}_y & u^{(1)}_y & u^{(2)}_y & u^{(3)}_y & u^{(4)}_y \\
+    u^{(0)}_z & u^{(1)}_z & u^{(2)}_z & u^{(3)}_z & u^{(4)}_z \\
+    u^{(0)}_w & u^{(1)}_w & u^{(2)}_w & u^{(3)}_w & u^{(4)}_w \\
+    u^{(0)}_v & u^{(1)}_v & u^{(2)}_v & u^{(3)}_v & u^{(4)}_v \\
+\end{matrix}
+  \right) =: \left( \begin{matrix}
+  \matr{U}_{0-2,\bullet} \\
+  \matr{U}_{3-4,\bullet}
+  \end{matrix} \right) \ .
+\end{gather*}
+The condition that a point $\vec{x} (\vec{\gt})$ is located on the 3D sub-space $(x,y,z,0,0)$ can then be written as
+\begin{equation}
+  \label{eq:5dthetaconstraint}
+   \left( \begin{matrix}
+    \matr{U}_{3-4,\bullet} \\
+    1 \ 1 \ 1 \ 1 \ 1 \ 1
+  \end{matrix} \right) \cdot \vec\gt = \left(\begin{matrix}
+  0 \\ 0 \\ 1
+  \end{matrix}\right) \ .
+\end{equation}
+Assuming we are not in an edge case, the general solution is of the form
+\begin{align*}
+  \vec\gt(\ga_1, \ga_2) = \vec\gt^{(0)} + \ga_1 \vec\gt^{(1)} + \ga_2 \vec\gt^{(2)} \ .
+\end{align*}
+Mapping this solution back to the original 5D space, i.e. looking at $\vec x\big(\vec\gt(\ga_1, \ga_2)\big)$, yields the 2D plane in the 3D sub-space (note that its $w$- and $v$-coordinates must be zero by \cref{eq:5dthetaconstraint}). For now, we will stay in the two-dimensional $\ga$-space since it forms a convenient parameter space for the 2D intersection plane embedded in the 3D sub-space.
+\begin{theorem}
+  Each constraint $\gt_i \geq 0$ corresponds to the point being on a half-plane in $\ga$-space.
+\end{theorem}
+This can be seen easily:
+\begin{equation*}
+  \gt_i (\ga_1, \ga_2) = \gt^{(0)}_i + \ga_1 \gt^{(1)}_i + \ga_2 \gt^{(2)}_i \overset{!}{\geq} 0 \ .
+\end{equation*}
+The case where $\gt_i$ is exactly $0$ corresponds to the boundary line of the half-plane, while the points for which $\gt_i > 0$ correspond to all points on one side of the line. The normal of the half-plane's boundary is given by the vector $\big(\gt^{(1)}_i, \gt^{(2)}_i\big)$, and its distance from the coordinate origin is controlled by $\gt^{(0)}_i$.
+
+The constraint that a point $(\ga_1, \ga_2)$ is on the half-plane can be visualised as follows:
+\begin{equation*}
+\begin{tikzpicture}
+  \clip (-2, -2) rectangle (2, 2);
+  \draw[rotate=45, fill=gray, fill opacity=0.5] (-.5, -4) rectangle (-4, 4);
+  \draw[rotate=45, ->] (-.5, -1) -- (0.0, -1)
+    node[right] {$\left(\begin{smallmatrix} \gt^{(1)}_i \\ \gt^{(2)}_i \end{smallmatrix}\right)$};
+  \draw[->] (-2, 0) -- (2, 0);
+  \draw[->] (0, -2) -- (0, 2);
+\end{tikzpicture}
+\end{equation*}
+For all five inequalities, the picture can look like
+\begin{equation}
+  \label{eq:pentagonIntersection}
+  \begin{tikzpicture}[baseline]
+    \clip (-2, -2) rectangle (2, 2);
+    \draw[rotate=45, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+    \draw[rotate=75, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+    \draw[rotate=150, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+    \draw[rotate=240, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+    \draw[rotate=300, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+  \end{tikzpicture}
+\end{equation}
+Overall, we find the following:
+\begin{theorem}
+  The shape of the intersection is either empty, a triangle, a convex quadrilateral, or a convex pentagon.
+\end{theorem}
+The intersection of two convex shapes is convex, and both the original pentachoron and the 3D sub-space are convex, so the intersection must be convex as well.
+
+First note that the intersection must have finite area since the original pentachoron also has finite 4-volume. Furthermore, the boundary of the intersection is formed by the boundaries of the half-planes, so the intersection can have at most five boundary lines (i.e.\ a pentagon). We can see by example that an empty intersection, a triangle and a quadrilateral are possible (in addition to the pentagon above):
+
+\begin{align*}
+  \begin{tikzpicture}
+    \clip (-2, -2) rectangle (2, 2);
+    \draw[rotate=45, fill=gray, fill opacity=0.5] (.7, -4) rectangle (-4, 4);
+    \draw[rotate=75, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+    \draw[rotate=150, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+    \draw[rotate=240, fill=gray, fill opacity=0.5] (.7, -4) rectangle (-4, 4);
+    \draw[rotate=300, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+  \end{tikzpicture}
+  \quad
+  \begin{tikzpicture}
+    \clip (-2, -2) rectangle (2, 2);
+    \draw[rotate=45, fill=gray, fill opacity=0.5] (-.2, -4) rectangle (-4, 4);
+    \draw[rotate=75, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+    \draw[rotate=150, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+    \draw[rotate=270, fill=gray, fill opacity=0.5] (-.2, -4) rectangle (-4, 4);
+    \draw[rotate=300, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+  \end{tikzpicture}
+  \quad
+  \begin{tikzpicture}
+    \clip (-2, -2) rectangle (2, 2);
+    \draw[rotate=45, fill=gray, fill opacity=0.5] (-.2, -4) rectangle (-4, 4);
+    \draw[rotate=75, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+    \draw[rotate=150, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+    \draw[rotate=240, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+    \draw[rotate=300, fill=gray, fill opacity=0.5] (-.7, -4) rectangle (-4, 4);
+  \end{tikzpicture}
+\end{align*}
+On the other hand, a shape with fewer than three boundary lines cannot have any surface area, so the list of options is complete.
+
+It is noteworthy that the \emph{edges} (line segments) of the 2D shape are precisely the intersection of the pentachoron's \emph{tetrahedra} with the 3D sub-space, and the \emph{points} of the 2D shape are the intersections of the pentachoron's \emph{triangles} with the 3D sub-space. This only applies to the line segments and points that touch the white shape; all other line segments and intersection points are artefacts of the projection and do not correspond to any part of the original pentachoron.\footnote{Strictly speaking, the line segments and points correspond to intersections of the 3D sub-space with the infinite 3D volumes spanned by the tetrahedra or with the infinite 2D planes spanned by the triangles, respectively.}
+
+\begin{remark}
+  Note that this analysis can be generalised to arbitrary dimensions (e.g. intersecting a 6-cell in 6D with a 3D sub-space). In the case of an $n$-cell embedded in $n$ dimensions, the intersection with a 3D sub-space lies in a 2D plane, and its shape is given by the intersection of $n$ half-planes. That is also why there can be triangles and quadrilaterals, but no pentagons in the 4D case.
+\end{remark}
+
+\subsubsection{The intersection points}
+
+We will now find the intersection points computationally. The first problem to solve is to work out under which conditions the triangles of the pentachoron intersect the 3D sub-space. We start with an algebraic approach and elaborate on a visual interpretation later. Let us solve the equation system (\cref{eq:defSimplex}) for a triangle in 5D intersecting the sub-space $u_w = u_v = 0$:
+\begin{alignat*}{3}
+  u^{(0)}_w \gt_0 &+{} &u^{(1)}_w \gt_1 &+{} &u^{(2)}_w \gt_2 &= 0 \\
+  u^{(0)}_v \gt_0 &+{} &u^{(1)}_v \gt_1 &+{} &u^{(2)}_v \gt_2 &= 0 \\
+  \gt_0  &+{} &\gt_1  &+{} &\gt_2  &= 1
+\end{alignat*}
+The solution is given by (assuming the denominator is non-zero):
+\begin{gather}
+  \label{eq:defCross}
+  \cross(i,j) := u^{(i)}_w u^{(j)}_v - u^{(j)}_w u^{(i)}_v, \\
+  \gt'_0 = \cross(1,2), \quad \gt'_1 = \cross(2,0),  \quad \gt'_2 = \cross(0,1), \\
+  \label{eq:defTheta5D}
+  \gt_i = \frac{\gt'_i}{\gt'_0 + \gt'_1 + \gt'_2} \ .
+\end{gather}
+In general, this intersection point lies somewhere on the infinite 2D plane spanned by the triangle, but not necessarily on the triangle itself. The latter holds if and only if $\gt_i \geq 0$ for all $i$. This is easier to solve than it looks at first glance:
+\begin{itemize}
+  \item If all $\gt'_i > 0$, then their sum is also $> 0$, hence all $\gt_i > 0$.
+  \item If all $\gt'_i < 0$, then their sum is also $< 0$, hence all $\gt_i > 0$.
+  \item If one $\gt'_i > 0$ and one $\gt'_j < 0$, then $\gt_i$ and $\gt_j$ have different signs, and the sign of the denominator does not matter.
+\end{itemize}
+Consequently, the data needed to check whether a single triangle intersects the 3D sub-space are given by $\crossSign(i,j) := \sgn(\cross(i,j))$ for $0 \leq i,j \leq 2$, $i \neq j$. Since $\cross(i,j) = -\cross(j,i)$, only three computations need to be made.
+
+The constraint for a triangle can be visualised using a directed graph between the three points, where the direction of each connection is given by the $\crossSign$ (note that we ignore the case where any $\crossSign$ is zero, since that is an edge case):
+\begin{equation*}
+  u^{(i)} \to u^{(j)}\ \text{if and only if}\ \crossSign(i,j) > 0
+\end{equation*}
+The cases where an intersection exists are those where the graph has a directed cycle of length 3:
+\begin{equation*}
+\begin{tikzpicture}[baseline]
+  \graph [clockwise,typeset={$u_\tikzgraphnodetext$}] { subgraph I_n [V={0,...,2}],
+    0 -> 1, 2 -> 0,
+    1 -> 2,
+  };
+\end{tikzpicture}
+,
+\begin{tikzpicture}[baseline]
+  \graph [clockwise,typeset={$u_\tikzgraphnodetext$}] { subgraph I_n [V={0,...,2}],
+    1 -> 0, 0 -> 2,
+    2 -> 1,
+  };
+\end{tikzpicture}
+\end{equation*}
+There actually is a (somewhat) intuitive explanation for this: Let us look at a projection of 5D space to 3D, where the three dimensions we keep are squashed into one:
+\begin{equation*}
+  \begin{tikzpicture}[scale=2,x={(0.99cm,-0.1cm)},z={(0.5cm,0.5cm)}]
+    \draw[->] (-1,0,0) -- (1,0,0) node[right] {$w$};
+    \draw[->] (0,-1,0) -- (0,1,0) node[right] {$v$};
+    \draw[->,line width=1pt] (0,0,-1) -- (0,0,1) node[right] {$x,y,z$};
+  \end{tikzpicture}
+\end{equation*}
+Now the question of whether a triangle intersects the 3D sub-space is equivalent to the question of whether a triangle intersects the projected $(x,y,z)$-line. Let us look at a triangle that intersects the 3D sub-space:
+\begin{equation*}
+  \begin{tikzpicture}[scale=2,x={(0.99cm,-0.1cm)},z={(0.5cm,0.5cm)}]
+    \draw[->] (-1,0,0) -- (1,0,0) node[right] {$w$};
+    \draw[->] (0,-1,0) -- (0,1,0) node[right] {$v$};
+    \draw[->,line width=1pt] (0,0,-0.5) -- (0,0,1) node[right] {$x,y,z$};
+    \draw[fill=green, fill opacity=.7,font=\scriptsize]
+      (-.5,-.4,-0.5) node[left] {$A$} --
+      (0,.7,-0.5) node[above] {$B$} --
+      (.5,-.4,-0.5) node[right] {$C$} --
+      cycle;
+    \draw[line width=1pt] (0,0,-1) -- (0,0,-0.5);
+  \end{tikzpicture}
+\end{equation*}
+Now we change the perspective to look at the $(x,y,z)$-line head-on, so it collapses to a point in the $(w,v)$-plane. The question then becomes whether the coordinate origin is contained within the triangle:
+\begin{equation*}
+  \begin{tikzpicture}[scale=2]
+    \draw[->] (-1,0) -- (1,0) node[right] {$w$};
+    \draw[->] (0,-1) -- (0,1) node[right] {$v$};
+    \draw[fill=green, fill opacity=.7,font=\scriptsize]
+    (-.5,-.4) node[left] {$A$} --
+    (0,.7) node[above] {$B$} --
+    (.5,-.4) node[right] {$C$} --
+    cycle;
+    \fill (0,0) circle [radius=.05cm];
+  \end{tikzpicture}
+\end{equation*}
+We find that all three vectors $\overrightarrow{AB}$, $\overrightarrow{BC}$, $\overrightarrow{CA}$ (projected to the $(w,v)$-plane) wrap \emph{clockwise} around the origin. Likewise, if they all wrapped counterclockwise around the origin, it would also be contained in the triangle. On the other hand, let us look at a triangle that does not contain the origin:
+\begin{equation*}
+  \begin{tikzpicture}[scale=2]
+    \draw[->] (-1,0) -- (1,0) node[right] {$w$};
+    \draw[->] (0,-1) -- (0,1) node[right] {$v$};
+    \draw[fill=red, fill opacity=.7,font=\scriptsize,xshift=.4cm,yshift=-.1cm]
+    (-.5,-.4) node[left] {$A$} --
+    (0,.7) node[above] {$B$} --
+    (.5,-.4) node[right] {$C$} --
+    cycle;
+    \fill (0,0) circle [radius=.05cm];
+  \end{tikzpicture}
+\end{equation*}
+We now find that $\overrightarrow{BC}$ and $\overrightarrow{CA}$ wrap clockwise around the origin but $\overrightarrow{AB}$ wraps counter-clockwise. So we find that the triangle wraps around the origin if and only if all three vectors wrap around the origin in the same direction.
+
+Algebraically, this orientation is captured by the signed area of the parallelogram spanned by $\overrightarrow{OA}$ and $\overrightarrow{OB}$ (see also \href{https://en.wikipedia.org/wiki/Determinant#Geometric_meaning}{Wikipedia}):
+\begin{equation}
+  \text{signed area} = \det \left(\begin{matrix}
+    \overrightarrow{OA} &\overrightarrow{OB}
+  \end{matrix}\right) = A_w B_v - A_v B_w = \cross(A, B)
+\end{equation}
+with $\cross$ from \cref{eq:defCross}. So find that the constraint of a closed cycle of length 3 in the directed graph above precisely matches the condition that the triangle wraps around the origin either clockwise or counter-clockwise.
+
+For the whole pentachoron, we can look at the same 2D projection and insert all five points. We can then look at all possible triangles between these five points and check for each whether it contains the origin in this projection:
+\begin{equation*}
+  \begin{tikzpicture}[scale=2]
+    \draw[->] (-1,0) -- (1,0) node[right] {$w$};
+    \draw[->] (0,-1) -- (0,1) node[right] {$v$};
+    \begin{scope}[scale=0.75,font=\scriptsize]
+      \coordinate (u0) at (1.5,0.5);
+      \coordinate (u1) at (1,1);
+      \coordinate (u2) at (0,1);
+      \coordinate (u3) at (0.5,-0.5);
+      \coordinate (u4) at (-1,0);
+      \draw[lightgray,fill opacity=.25,fill=green] (u0) -- (u3) -- (u4) -- cycle;
+      \draw[lightgray,fill opacity=.25,fill=green] (u1) -- (u3) -- (u4) -- cycle;
+      \draw[lightgray,fill opacity=.25,fill=green] (u2) -- (u3) -- (u4) -- cycle;
+      \foreach \b in {0,...,4} \node at (u\b) { $u_\b$ };
+    \end{scope}
+    \fill (0,0) circle [radius=.05cm] node[below left] {$x,y,z$};
+  \end{tikzpicture}
+\end{equation*}
+ In order to find the intersections computationally, it is thus sufficient to look at $\crossSign(i,j)$ for $0 \leq i,j \leq 4$, $i \neq j$. The graph for the example above looks as follows (note $u_i \to u_j$ iff the vector wraps counter-clockwise around the origin):
+\begin{equation*}
+\begin{tikzpicture}
+  \graph [clockwise,typeset={$u_\tikzgraphnodetext$}] { subgraph I_n [V={0,...,4}],
+    0 -> 1, 0 -> 2, 3 -> 0, 0 -> 4,
+    1 -> 2, 3 -> 1, 1 -> 4,
+    3 -> 2, 2 -> 4,
+    4 -> 3
+  };
+\end{tikzpicture}
+\end{equation*}
+Every cycle of length 3 corresponds to one intersection point. From the argument in \cref{subsec:5dshape} we know that there are either 0, 3, 4, or 5 intersection points (and hence cycles).
+
+\subsubsection{Reconnecting the triangles}
+
+Each triangle of the original pentachoron is a boundary of two of its tetrahedra: For example, take the triangle spanned by
+\[
+\big(u^{(0)}, u^{(2)}, u^{(3)} \big) \ .
+\]
+It is a boundary of the two tetrahedra spanned by
+\[
+\big(u^{(0)}, u^{(1)}, u^{(2)}, u^{(3)} \big) \text{ and } \big(u^{(0)}, u^{(2)}, u^{(3)}, u^{(4)} \big) \ .
+\]
+We can now go back to the 2D plane in $\ga$-space (see e.g.\ \cref{eq:pentagonIntersection}) and add labels to the points and line segments (note that this is a different example):
+\begin{equation}
+	\begin{tikzpicture}[font=\scriptsize,scale=1.75,baseline]
+		\begin{scope}
+			\clip (-3, -2) rectangle (3.9, 2);
+			\draw[fill=gray, fill opacity=0.5] (-1, -4) rectangle (-4, 4);
+			\draw[fill=gray, fill opacity=0.5] (-4, -1) rectangle (4, -4);
+			\draw[fill=gray, fill opacity=0.5] (1, -4) rectangle (4, 4);
+			\draw[fill=gray, fill opacity=0.5] (-4, 1) rectangle (4, 4);
+			\draw[rotate=85, fill=gray, fill opacity=0.5] (-1.5, -5) rectangle (-4, 4);
+		\end{scope}
+		\fill (-1,-1) circle (2pt) node[above left]  {$\big(u^{(1)}, u^{(2)}, u^{(3)}\big)$};
+		\fill (-1, 1) circle (2pt) node[above left]  {$\big(u^{(0)}, u^{(2)}, u^{(3)}\big)$};
+		\fill ( 1,-1) circle (2pt) node[above right] {$\big(u^{(1)}, u^{(3)}, u^{(4)}\big)$};
+		\fill ( 1, 1) circle (2pt) node[above right] {$\big(u^{(2)}, u^{(3)}, u^{(4)}\big)$};
+		\node[below] at (0, 1)  {$\big(u^{(0)}, u^{(2)}, u^{(3)}, u^{(4)}\big)$};
+		\node[above] at (0,-1)  {$\big(u^{(0)}, u^{(1)}, u^{(2)}, u^{(4)}\big)$};
+		\node[left] at (-1, 0) {$\big(u^{(0)}, u^{(1)}, u^{(2)}, u^{(3)}\big)$};
+		\node[right] at ( 1, 0)  {$\big(u^{(1)}, u^{(2)}, u^{(3)}, u^{(4)}\big)$};
+		\node[above] at (2.5, -1.7) {$\big(u^{(0)}, u^{(1)}, u^{(2)}, u^{(4)}\big)$(extended)};
+	\end{tikzpicture}
+\end{equation}
+In the above picture, the tetrahedron $\big(u^{(0)}, u^{(1)}, u^{(2)}, u^{(4)}\big)$ does not intersect the 3D sub-space; the line corresponds to the intersection of the 3D sub-space with the infinite 3D volume spanned by $\big(u^{(0)}, u^{(1)}, u^{(2)}, u^{(4)}\big)$.
+
+More importantly, we find that every 5D triangle $\big(u^{(i)}, u^{(j)}, u^{(k)}\big)$ shares a tetrahedron with another 5D triangle if and only if they share exactly two of the indices $i,j,k$. This is sufficient to triangulate the enclosed area:
+\begin{theorem}
+  \label{thm:5dassembly}
+  The intersection points between the triangles of the pentachoron with the 3D sub-space can be connected along their shared tetrahedra to a triangle, convex quadrilateral, or convex pentagon using the following algorithm:
+  \begin{enumerate}
+    \item Assemble the list of all triangles $\mathbf{T}$, $T_{i,j,k} = \big(u^{(i)}, u^{(j)}, u^{(k)}\big)$ intersecting the sub-space.
+    \item Pick one triangle $T^{(0)} = T_{i_0, j_0, k_0} \in \mathbf{T}$ to start with.
+    \item Choose $T^{(1)}$ from the remaining triangles in $\mathbf{T}$ such that $T^{(0)}$ and $T^{(1)}$ share two of the indices $i,j,k$ (there must be exactly two such choices in $\mathbf{T}$), i.e. $\left|\{i_0, j_0, k_0\} \cap  \{i_1, j_1, k_1 \} \right| = 2$.
+    \item For $l \geq 2$, there now is a unique choice for $T^{(l+1)}$ among the remaining triangles in $\mathbf{T}$ such that $T^{(l)}$ and $T^{(l+1)}$ share two of the indices $i,j,k$, i.e.\ $\left|\{i_l, j_l, k_l\} \cap  \{i_{l+1}, j_{l+1}, k_{l+1} \} \right| = 2$.
+    \item When all triangles in $\mathbf{T}$ have been used, verify that the first and last $T^{(l)}$ share two indices (consistency check).
+  \end{enumerate}
+\end{theorem}
+The ordered list $\big(T^{(i)}\big)$ now has length $0$ (no intersection), $3$ (triangle), $4$ (convex quadrilateral), or $5$ (convex pentagon).
+\begin{theorem}
+  The quadrilateral and pentagon can be triangulated as follows:
+  \begin{equation}
+  	\label{eq:5dtriangulation}
+    \begin{tikzpicture}[baseline]
+    	\coordinate (u0) at (45+0*90:1);
+    	\coordinate (u1) at (45+1*90:1);
+    	\coordinate (u2) at (45+2*90:1);
+    	\coordinate (u3) at (45+3*90:1);
+      \draw (u0) -- (u1) -- (u2) -- cycle;
+      \draw (u0) -- (u2) -- (u3) -- cycle;
+      \fill (u0) circle (2pt) node[above right] {$T^{(0)}$};
+      \fill (u1) circle (2pt) node[above left] {$T^{(1)}$};
+      \fill (u2) circle (2pt) node[above left] {$T^{(2)}$};
+      \fill (u3) circle (2pt) node[above right] {$T^{(3)}$};
+    \end{tikzpicture}
+    ,
+    \quad
+    \begin{tikzpicture}[baseline]
+    	\coordinate (u0) at (18+0*72:1);
+    	\coordinate (u1) at (18+1*72:1);
+    	\coordinate (u2) at (18+2*72:1);
+    	\coordinate (u3) at (18+3*72:1);
+    	\coordinate (u4) at (18+4*72:1);
+    	\draw (u0) -- (u1) -- (u2) -- cycle;
+    	\draw (u0) -- (u2) -- (u3) -- cycle;
+    	\draw (u0) -- (u3) -- (u4) -- cycle;
+    	\fill (u0) circle (2pt) node[right] {$T^{(0)}$};
+    	\fill (u1) circle (2pt) node[above] {$T^{(1)}$};
+    	\fill (u2) circle (2pt) node[left] {$T^{(2)}$};
+    	\fill (u3) circle (2pt) node[left] {$T^{(3)}$};
+    	\fill (u4) circle (2pt) node[below right] {$T^{(4)}$};
+    \end{tikzpicture}
+    .
+  \end{equation}
+\end{theorem}
+
+\subsection{Generalising to 4D}
+
+The analysis of half-planes in $\alpha$-space from \cref{subsec:5dshape} generalises to arbitrary dimensions. In the case of 4D, there are four half-planes, whose intersection is either empty, a triangle, or a convex quadrilateral. The main difference is that the edges of the half-planes now correspond to the intersection of the \emph{triangles} of the original tetrahedron with the 3D sub-space, and the points of the 2D shape correspond to the intersections of the \emph{line segments} with the 3D sub-space. (\cref{eq:defSimplex}) for a line segment in 4D intersecting the sub-space $u_w = 0$ becomes:
+\begin{alignat*}{3}
+	u^{(0)}_w \gt_0 &+{} &u^{(1)}_w \gt_1 &= 0 \\
+	\gt_0  &+{} &\gt_1  &= 1
+\end{alignat*}
+which is solved by
+\begin{equation}
+	\label{eq:defTheta4D}
+	\gt_0 = \frac{u^{(1)}_w}{u^{(1)}_w - u^{(0)}_w} \ , \quad \gt_1 = \frac{- u^{(0)}_w}{u^{(1)}_w - u^{(0)}_w}
+\end{equation}
+and has a solution for all $\gt_i > 0$ if and only if the signs of $u^{(0)}_w$ and $u^{(1)}_w$ are different, i.e. $u^{(0)}_w u^{(1)}_w < 0$. The generalisation of \cref{thm:5dassembly} looks as follows:
+\begin{theorem}
+	The intersection points between the line segments of the tetrahedron with the 3D sub-space can be connected along their shared triangles to a triangle or convex quadrilateral using the following algorithm:
+	\begin{enumerate}
+		\item Assemble the list of all line segments $\mathbf{L}$, $L_{i,j} = \big(u^{(i)}, u^{(j)}\big)$ intersecting the sub-space.
+		\item Pick one line segment $L^{(0)} = L_{i_0, j_0} \in \mathbf{L}$ to start with.
+		\item Choose $L^{(1)}$ from the remaining line segments in $\mathbf{L}$ such that $L^{(0)}$ and $L^{(1)}$ share one of the indices $i,j$ (there must be exactly two such choices in $\mathbf{L}$), i.e.\ $\left|\{i_0, j_0\} \cap  \{i_1, j_1 \} \right| = 1$.
+		\item For $l \geq 2$, there now is a unique choice for  $L^{(l+1)}$ among the remaining line segments in $\mathbf{L}$ such that $L^{(l)}$ and $L^{(l+1)}$ share one of the indices $i,j$, i.e.\ $\left|\{i_l, j_l\} \cap  \{i_{l+1}, j_{l+1} \} \right| = 1$.
+		\item When all line segments in $\mathbf{L}$ have been used, verify that the first and last $L^{(l)}$ share one index (consistency check).
+	\end{enumerate}
+\end{theorem}
+The triangulation applies analogously.
+
+\subsection{Edge cases}
+
+All the formulas above have made some assumptions that we are in a ``regular'' case. As mentioned before, there are a couple of edge cases:
+\begin{itemize}
+	\item An infinite line in 4D usually intersects the 3D sub-space in a point, but can also be embedded in or parallel to it, leading to zero or infinite intersection points instead of one.
+	\item A 2D plane in 5D usually intersects intersect the 3D sub-space in a point, but can also intersect it in a line, be embedded in it, or be parallel to it, leading to zero or infinite intersection points instead of one.
+\end{itemize}
+All of these edge cases require precise alignment in the sense that an input mesh of random points encounters them with probability 0. They manifest in a division by zero in the $\gt$-components (\cref{eq:defTheta5D,eq:defTheta4D}). Hitting the edge case exactly will not be a problem since the GPU will not render any $NaN$-valued coordinates. The more difficult issue is the case of being very close to such an edge case, where some numeric instability can occur, which can theoretically lead to visual glitches.
+
+
+\section{Efficient rendering}
+
+The following approach is used to render higher-dimensional simplices (tetrahedra and pentachora) in Unity:
+\begin{itemize}
+	\item A 3D "pseudo-mesh" is added to the render pipeline for each simplex:
+	\begin{itemize}
+		\item In 4D, the pseudo-mesh of a tetrahedron consists of four vertices connected by two triangles (i.e.\ a quadrilateral).
+		\item In 5D, the pseudo-mesh of a pentachoron consists of five vertices connected by three triangles (i.e.\ a pentagon).
+	\end{itemize}
+	 The 3D coordinates of this pseudo-mesh do not matter; as outlined below, the coordinates of each vertex are computed in the vertex shader.
+	\item The data of the whole simplex are attached to all (4 or 5) vertices of the pseudo-mesh.
+	\begin{itemize}
+		\item This is a bit wasteful on memory, but it is likely more performant than the alternative, which would be to store the simplices in some other data structure and do lookups in the vertex shader.
+		\item Since there are no data structures for tetrahedra or pentachora, the relevant data are split across other established 4-vectors like positions, normals, or texture coordinates. The shader then just needs to know where to find the relevant data.
+		\item In order to save some GPU memory, the normals of a pentachoron in 5D are only stored in byte (8-bit) precision.
+	\end{itemize}
+	\item The vertex shader computes the intersection of the simplex with the 3D sub-space and moves each point of the pseudo-mesh to the respective intersection point.
+	\begin{itemize}
+		\item For example, let's say the vertex shader currently renders the third vertex of some tetrahedron in 4D (it knows that it is the third vertex from the instance id; see the comment on instancing below). It then needs to check whether the tetrahedron intersects the 3D sub-space. If it does, it can then compute the third intersection point of the tetrahedron's lines and the 3D sub-space. While there is no canonical way of ordering the intersection points, it is important that \emph{some} consistent order for the intersection points is chosen.
+	\end{itemize}
+	\item Instancing is used for efficiency: Each of the vertices is sent to the GPU only once, and each triangle only consists of references to the vertices it connects. Hence, the intersection needs to be computed only once for each vertex of the pseudo-mesh.
+	\item In case that only a part of the pseudo-mesh is needed for rendering, the vertices we do not need are mapped such that the resulting triangle has zero size and is not rendered:
+	\begin{itemize}
+		\item If the simplex does not intersect the 3D sub-space, all vertices are mapped to the same 3D point (the specific point is irrelevant; in practice, it will be where a line segment extended to an infinite line (4D) or a triangle extended to an infinite plane (5D) intersects the 3D sub-space).
+		\item If some, but not all of the triangles of the pseudo-mesh are needed (e.g. because the simplex intersects the 3D sub-space in a triangle), the unused vertices will be mapped to one of the existing intersection points. For example, let's assume that the triangles $T^{(0)}$ to $T^{(3)}$ of a given pentachoron intersect the 3D sub-space, but $T^{(4)}$ does not. Then we map the first four vertices of the pseudo-mesh to the corresponding intersection points, and map the 5th vertex to the intersection point of $T^{(0)}$ and the 3D sub-space. That way, the mapped triangle $\big(T^{(0)}, T^{(3)}, T^{(4)}\big)$ (see \cref{eq:5dtriangulation}) collapses to a line and is not rendered.
+	\end{itemize}
+\end{itemize}
+
+\subsection{Precomputing the combinatorics}
+
+The least GPU-friendly part of the intersection computation is to work out which constituent parts of the original simplex intersect the 3D sub-space. Let's say the vertex shader wants to compute the final position of the 3rd vertex in some pentachoron. It now needs to know the triangle $T^{(2)}$ of the intersection (i.e.\ we need the three indices $i_2,j_2,k_2$). Likewise, in 4D one needs to know the line of the tetrahedron that intersects the 3D sub-space (i.e. two indices).
+
+Fortunately, it is possible to pre-compute the whole combinatorics problem:
+\begin{itemize}
+	\item In 4D, the input data are given by:
+	\begin{itemize}
+		\item The instance index ("this is the $n$-th vertex of the pseudo-mesh"; a number between $0$ and $3$, hence 2 bits)
+		\item $\text{sgn}\, u^{(i)}_w$ for all $u^{(i)}$, hence 4 bits
+	\end{itemize}
+	and the output data are given by two indices, representing a line of the original tetrahedron.
+	\item In 5D, the input data are given by:
+	\begin{itemize}
+		\item The instance index (a number between $0$ and $4$, hence 3 bits)
+		\item $\crossSign(i,j)$ for all $0 \leq i < j \leq 4$, hence 10 bits
+	\end{itemize}
+	and the output data are given by three indices, representing a triangle of the original pentachoron.
+\end{itemize}
+
+All of these data can be stored in a texture: The input bits are spread across the x- and y-coordinates, and the output data are stored in the colors of the texture (red and green channel for 4D, 5D uses the blue channel as well).
+
+As mentioned above, multiple solutions are possible here, which ultimately result in the same visual output.
+
+\end{document}
